@@ -1,0 +1,23 @@
+# Edgegap 用: Unity 2017.4 Linux ヘッドレス専用サーバー(linux/amd64)
+# ビルド手順(プロジェクト直下の Server/ に Linux ビルドを置く):
+#   docker build --platform linux/amd64 -f Dockerfile.edgegap -t registry.edgegap.com/<PROJECT>/<NAME>:<TAG> .
+#   docker push registry.edgegap.com/<PROJECT>/<NAME>:<TAG>
+# タグは毎回新しくする(latest は使わない)。
+FROM --platform=linux/amd64 ubuntu:20.04
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Unity 2017.4 の Linux プレイヤーが要求しがちなライブラリ(足りなければログを見て追加)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates libgl1 libglu1-mesa libxcursor1 libxrandr2 libxi6 \
+      libasound2 libpulse0 libgconf-2-4 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY Server/ /app/
+RUN chmod +x /app/Server.x86_64
+
+# Edgegap のアプリバージョンのポート設定と同じ番号にする: 7777 / WS / TLS Upgrade ON
+EXPOSE 7777
+
+# 注意: ここで `env` などを実行しないこと(ARBITRIUM_DELETE_TOKEN がログに出てしまう)
+CMD ["/app/Server.x86_64", "-batchmode", "-nographics", "-dedicatedserver", "-port", "7777", "-logFile", "-"]
